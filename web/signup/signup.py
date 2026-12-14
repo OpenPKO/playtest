@@ -2,6 +2,7 @@ import hashlib
 import html
 import os
 import re
+import socket
 import threading
 import time
 from collections import defaultdict, deque
@@ -12,6 +13,7 @@ import psycopg
 
 NAME_RE = re.compile(r"[A-Za-z0-9_]{3,16}")
 LIMIT, WINDOW = 10, 3600
+PROXY_HOST = "caddy"
 
 # shortcut: rate limit lives in memory and resets on container restart, move it to postgres if restarts get abused
 created = defaultdict(deque)
@@ -90,6 +92,16 @@ def signup(ip, name, password, gm):
         return status, message
 
 
+def visitor_address(peer, forwarded):
+    try:
+        proxies = set(socket.gethostbyname_ex(PROXY_HOST)[2])
+    except OSError:
+        proxies = set()
+    if peer in proxies and forwarded:
+        return forwarded.split(",")[-1].strip()
+    return peer
+
+
 class Handler(BaseHTTPRequestHandler):
     def render(self, status, message="", username=""):
         body = PAGE.format(
@@ -112,7 +124,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         form = parse_qs(self.rfile.read(int(length)).decode(errors="replace"))
         name = form.get("username", [""])[0]
-        ip = self.headers.get("X-Forwarded-For") or self.client_address[0]
+        ip = visitor_address(self.client_address[0], self.headers.get("X-Forwarded-For"))
         status, message = signup(ip, name, form.get("password", [""])[0], "gm" in form)
         self.render(status, message, "" if status == 200 else name)
 
