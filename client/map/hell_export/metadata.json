@@ -1,0 +1,123 @@
+{
+  "source_file": "hell.map",
+  "width_tiles": 256,
+  "height_tiles": 256,
+  "section_width": 8,
+  "section_height": 8,
+  "height_min_m": 0.0,
+  "height_max_m": 2.5,
+  "tile_size_m": 1.0,
+  "total_size_m": {
+    "x": 256,
+    "y": 256
+  },
+  "terrain_textures": {
+    "13": {
+      "filename": "brick09.bmp",
+      "path": "texture/terrain/brick09.bmp",
+      "type": "sand_dirt"
+    },
+    "16": {
+      "filename": "sand01.bmp",
+      "path": "texture/terrain/sand01.bmp",
+      "type": "normal"
+    },
+    "37": {
+      "filename": "brick08.bmp",
+      "path": "texture/terrain/brick08.bmp",
+      "type": "sand_dirt"
+    },
+    "42": {
+      "filename": "dirt02.bmp",
+      "path": "texture/terrain/dirt02.bmp",
+      "type": "sand_dirt"
+    },
+    "48": {
+      "filename": "brick109.bmp",
+      "path": "texture/terrain/brick109.bmp",
+      "type": "normal"
+    }
+  },
+  "splatmaps": [
+    {
+      "file": "splatmap_0.png",
+      "channels": {
+        "R": {
+          "tex_id": 37,
+          "filename": "brick08.bmp",
+          "path": "texture/terrain/brick08.bmp"
+        },
+        "G": {
+          "tex_id": 48,
+          "filename": "brick109.bmp",
+          "path": "texture/terrain/brick109.bmp"
+        },
+        "B": {
+          "tex_id": 16,
+          "filename": "sand01.bmp",
+          "path": "texture/terrain/sand01.bmp"
+        },
+        "A": {
+          "tex_id": 42,
+          "filename": "dirt02.bmp",
+          "path": "texture/terrain/dirt02.bmp"
+        }
+      }
+    },
+    {
+      "file": "splatmap_1.png",
+      "channels": {
+        "R": {
+          "tex_id": 13,
+          "filename": "brick09.bmp",
+          "path": "texture/terrain/brick09.bmp"
+        }
+      }
+    }
+  ],
+  "objects": {
+    "model": {
+      "total": 2624,
+      "unique_ids": 16
+    },
+    "effect": {
+      "total": 24,
+      "unique_ids": 1
+    }
+  },
+  "vertex_color_usage": {
+    "description": "vertex_color.png is a 1-px-per-tile RGB image. Each pixel is the baked vertex colour of that tile's top-left corner. In the original engine it modulates terrain brightness/tint at runtime. In UE use it as a Landscape Layer Sample multiplied into the base material. In Unity assign it as a secondary Control Texture or use it in a custom terrain shader.",
+    "ue_workflow": "Import as Texture2D (non-sRGB). In your Landscape Material, sample it with a TexCoord scaled to 1/width, 1/height and Multiply the result into your base colour output.",
+    "unity_workflow": "Import as Texture2D. In a custom Terrain shader read it via a UV scaled to tile resolution and multiply into the albedo after layer blending."
+  },
+  "import_notes": {
+    "unreal_engine": [
+      "1. Import heightmap_raw.r16 via Landscape \u2192 Import from file.",
+      "   Set Width=256, Height=256, ZScale=250.0    (covers 2.5 m range at 1 UU = 1 cm).",
+      "2. Create a Landscape Material with a Layer Blend node.",
+      "   Add one Landscape Layer Weight node per terrain texture (see terrain_textures in metadata).",
+      "   Import each splatmap_N.png as a Texture2D (non-sRGB).",
+      "   Each RGBA channel \u2192 one layer weight input (see splatmaps[].channels in metadata).",
+      "3. Import vertex_color.png as Texture2D (non-sRGB, no mipmaps).",
+      "   In the material, sample it and Multiply it into the final base colour.",
+      "4. Import collision.png. Use as a Landscape Spline or custom NavMesh modifier mask.",
+      "5. Spawn objects: use the Python Editor Script to read objects.json    and call unreal.EditorLevelLibrary.spawn_actor_from_class() for each entry."
+    ],
+    "unity": [
+      "1. Create a Terrain: width=width_tiles, length=height_tiles metres.",
+      "   Terrain \u2192 Import Raw \u2192 heightmap_16.png (16-bit, byte order = Windows).",
+      "   Set Terrain Height = 2.5 m.",
+      "2. Add one TerrainLayer per texture (see terrain_textures in metadata).",
+      "   Import each weight_maps/<name>.png as a Texture2D (Linear, no sRGB).",
+      "   In an Editor script, use TerrainData.SetAlphamaps() with the weight arrays.",
+      "3. Vertex colours: create a custom terrain shader that samples vertex_color.png",
+      "   as a control texture (UV scaled to 1/width \u00d7 1/height) and multiplies",
+      "   the result into the final albedo after layer blending.",
+      "4. Collision: use collision.png as a NavMesh modifier texture or drive",
+      "   TerrainData.SetHoles() from the blocked pixels.",
+      "5. Spawn objects: read objects.json in an Editor script, look up each id",
+      "   in sceneobjinfo.txt to get the .lmo model name, load the prefab and",
+      "   call PrefabUtility.InstantiatePrefab at world_x_m, world_y_m."
+    ]
+  }
+}
