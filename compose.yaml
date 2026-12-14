@@ -163,8 +163,21 @@ services:
       GAME_DB_NAME: ${GAME_DB_NAME:-GameDB}
       GAME_DB_USER: ${GAME_DB_USER:-pko_game}
       GAME_DB_PASSWORD: ${GAME_DB_PASSWORD:?set GAME_DB_PASSWORD in .env}
+
+  caddy:
+    profiles: ["signup"]
+    image: caddy:2
+    restart: unless-stopped
+    environment:
+      SIGNUP_DOMAIN: ${SIGNUP_DOMAIN:-playtest.openpko.org}
     ports:
-      - "80:8080"
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./web/caddy:/etc/caddy:ro
+      - caddy-data:/data
+      - caddy-config:/config
 
   game00:
     <<: *game
@@ -224,6 +237,8 @@ services:
 
 volumes:
   pgdata:
+  caddy-data:
+  caddy-config:
   account-log:
   group-log:
   gate-log:

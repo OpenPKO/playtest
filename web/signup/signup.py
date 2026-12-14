@@ -112,7 +112,8 @@ class Handler(BaseHTTPRequestHandler):
             return
         form = parse_qs(self.rfile.read(int(length)).decode(errors="replace"))
         name = form.get("username", [""])[0]
-        status, message = signup(self.client_address[0], name, form.get("password", [""])[0], "gm" in form)
+        ip = self.headers.get("X-Forwarded-For") or self.client_address[0]
+        status, message = signup(ip, name, form.get("password", [""])[0], "gm" in form)
         self.render(status, message, "" if status == 200 else name)
 
 
