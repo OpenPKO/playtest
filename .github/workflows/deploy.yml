@@ -18,9 +18,20 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - &checkout
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /*
+            !/client/
+          sparse-checkout-cone-mode: false
+
+      - &no-client
+        run: test ! -e client && echo "client/ not checked out"
 
       - run: scripts/announce-restart.test.sh
+
+      - run: scripts/restart-scope.test.sh
 
       - run: scripts/content-check.sh
 
@@ -30,7 +41,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - *checkout
+
+      - *no-client
 
       - run: scripts/deploy.sh
         env:
@@ -45,7 +58,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - *checkout
+
+      - *no-client
 
       - run: scripts/deploy.sh
         env:

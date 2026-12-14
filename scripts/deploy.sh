@@ -22,17 +22,28 @@ sudo systemctl daemon-reload
 sudo systemctl enable --quiet nightly-reboot.timer tales-up.service
 sudo systemctl restart nightly-reboot.timer
 changed=$(git diff --name-only "$previous" HEAD 2>/dev/null) || changed=
-if [ -n "$changed" ] && ! grep -qv '^web/signup/' <<<"$changed"; then
-  if grep -qx signup <<<"$(docker compose config --services)"; then
-    docker compose up --detach --build --no-deps --wait signup || { docker compose ps --all; exit 1; }
-  fi
-else
-  docker compose pull --quiet
-  docker compose build
-  scripts/announce-restart.sh 1m 30s
-  docker compose stop
-  docker compose up --detach --wait --wait-timeout 600 --remove-orphans || { docker compose ps --all; exit 1; }
-fi
+. scripts/restart-scope.sh
+scope=$(restart_scope <<<"$changed")
+echo "restart scope: $scope"
+case $scope in
+  none) ;;
+  signup)
+    if grep -qx signup <<<"$(docker compose config --services)"; then
+      docker compose up --detach --build --no-deps --wait signup || { docker compose ps --all; exit 1; }
+    fi
+    ;;
+  all)
+    docker compose pull --quiet
+    docker compose build
+    scripts/announce-restart.sh 1m 30s
+    docker compose stop
+    docker compose up --detach --wait --wait-timeout 600 --remove-orphans || { docker compose ps --all; exit 1; }
+    ;;
+  *)
+    echo "unknown restart scope: $scope" >&2
+    exit 1
+    ;;
+esac
 git rev-parse HEAD > ~/.tales-deployed
 docker compose ps
 EOF
