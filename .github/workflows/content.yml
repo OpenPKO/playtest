@@ -1,0 +1,126 @@
+name: Content
+
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - client/**
+      - openpko-version
+      - .github/workflows/content.yml
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.ref == 'refs/heads/main' && 'content-release' || format('content-{0}', github.ref) }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  OPENPKO_REPO: OpenPKO/OpenPKO_Private
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  content:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    permissions:
+      contents: write
+    steps:
+      - id: disk
+        run: echo "used=$(df -B1 --output=used / | tail -n 1)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
+
+      - id: release
+        run: |
+          pin=$(cat openpko-version)
+          if ! [[ $pin =~ ^v([0-9]+\.[0-9]+)\.[0-9]+$ ]]; then
+            echo "::error::openpko-version '$pin' is not vMAJOR.MINOR.PATCH"
+            exit 1
+          fi
+          series=${BASH_REMATCH[1]}
+          tags=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --limit 1000 --json tagName,createdAt \
+            --jq 'sort_by(.createdAt) | reverse | .[].tagName | select(startswith("content-"))')
+          last=$(head -n 1 <<<"$tags")
+          changed=yes
+          if [ -n "$last" ]; then
+            client_changes=$(git diff --no-renames --name-only "$last" HEAD -- client/)
+            last_pin=$(git show "$last:openpko-version")
+            if [ -z "$client_changes" ] && [ "${last_pin%.*}" = "v$series" ]; then
+              changed=no
+            fi
+          fi
+          tag=
+          if [ "$changed" = yes ]; then
+            version=$(date -u +%Y.%m.%d)
+            if grep -qx "content-$version" <<<"$tags"; then
+              n=$(sed -nE "s/^content-${version//./\\.}\.([0-9]+)$/\1/p" <<<"$tags" | sort -n | tail -n 1)
+              version="$version.$(( ${n:-1} + 1 ))"
+            fi
+            tag="content-$version"
+          fi
+          echo "pin: $pin, last content release: ${last:-none}, content release: ${tag:-none}"
+          main=$([ "$GITHUB_REF" = refs/heads/main ] && echo true || echo false)
+          {
+            echo "pin=$pin"
+            echo "tag=$tag"
+            echo "publish=$([ "$main" = true ] && [ -n "$tag" ] && echo true || echo false)"
+            echo "convert=$([ "$main" = false ] || [ -n "$tag" ] && echo true || echo false)"
+          } >> "$GITHUB_OUTPUT"
+
+      - if: steps.release.outputs.convert == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.OPENPKO_TOKEN || github.token }}
+          PIN: ${{ steps.release.outputs.pin }}
+        run: |
+          gh release download "$PIN" --repo "$OPENPKO_REPO" --dir "$RUNNER_TEMP/tool" \
+            --pattern "OpenPKO-Conversion-${PIN#v}-linux-x64.tar.gz"
+          tar -xzf "$RUNNER_TEMP"/tool/*.tar.gz -C "$RUNNER_TEMP/tool"
+          echo "TOOL=$RUNNER_TEMP/tool/Top.Conversion.Cli" >> "$GITHUB_ENV"
+
+      - id: convert
+        if: steps.release.outputs.convert == 'true'
+        run: |
+          # TODO: remove "|| true"
+          "$TOOL" --source client --out "$RUNNER_TEMP/out/content" || true
+          echo "seconds=$SECONDS" >> "$GITHUB_OUTPUT"
+
+      - id: zip
+        if: steps.release.outputs.convert == 'true'
+        env:
+          TAG: ${{ steps.release.outputs.tag || 'content-check' }}
+        run: |
+          zip="$RUNNER_TEMP/$TAG.zip"
+          (cd "$RUNNER_TEMP/out" && zip -qr "$zip" content)
+          [ "$(unzip -Z1 "$zip" | cut -d/ -f1 | sort -u)" = content ]
+          echo "file=$zip" >> "$GITHUB_OUTPUT"
+
+      - if: steps.release.outputs.convert == 'true'
+        env:
+          USED_BEFORE: ${{ steps.disk.outputs.used }}
+          SECONDS_CONVERT: ${{ steps.convert.outputs.seconds }}
+          ZIP: ${{ steps.zip.outputs.file }}
+        run: |
+          used=$(df -B1 --output=used / | tail -n 1)
+          {
+            echo "| | |"
+            echo "|-|-|"
+            echo "| Conversion | $((SECONDS_CONVERT / 60)) min $((SECONDS_CONVERT % 60)) s |"
+            echo "| Checkout | $(du -sh client | cut -f1) client, $(du -sh .git | cut -f1) .git |"
+            echo "| Content | $(du -sh "$RUNNER_TEMP/out/content" | cut -f1) |"
+            echo "| Zip | $(du -h "$ZIP" | cut -f1) |"
+            echo "| Disk used by the job | $(numfmt --to=iec $((used - USED_BEFORE))) |"
+            echo "| Disk free | $(df -h --output=avail / | tail -n 1) |"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - if: steps.release.outputs.publish == 'true'
+        env:
+          TAG: ${{ steps.release.outputs.tag }}
+          ZIP: ${{ steps.zip.outputs.file }}
+        run: gh release create "$TAG" "$ZIP" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$TAG" --notes ""
