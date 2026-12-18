@@ -152,6 +152,8 @@ services:
 
   signup:
     profiles: ["signup"]
+    labels:
+      org.openpko.restart: alone
     build: web/signup
     restart: unless-stopped
     environment:
@@ -168,6 +170,8 @@ services:
 
   caddy:
     profiles: ["signup"]
+    labels:
+      org.openpko.restart: alone
     image: caddy:2
     restart: unless-stopped
     environment:

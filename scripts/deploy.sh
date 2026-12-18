@@ -21,16 +21,17 @@ sudo install -m 644 systemd/* /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --quiet nightly-reboot.timer tales-up.service
 sudo systemctl restart nightly-reboot.timer
-changed=$(git diff --name-only "$previous" HEAD 2>/dev/null) || changed=
-. scripts/restart-scope.sh
-scope=$(restart_scope <<<"$changed")
+if [ -n "$previous" ] && changed=$(git diff --name-only "$previous" HEAD); then
+  scope=$(python3 scripts/restart_scope.py <<<"$changed")
+else
+  scope=all
+fi
 echo "restart scope: $scope"
 case $scope in
   none) ;;
-  signup)
-    if grep -qx signup <<<"$(docker compose config --services)"; then
-      docker compose up --detach --build --no-deps --wait signup || { docker compose ps --all; exit 1; }
-    fi
+  alone\ *)
+    read -ra services <<<"${scope#alone }"
+    docker compose up --detach --build --no-deps --wait "${services[@]}" || { docker compose ps --all; exit 1; }
     ;;
   all)
     docker compose pull --quiet

@@ -31,7 +31,7 @@ jobs:
 
       - run: scripts/announce-restart.test.sh
 
-      - run: scripts/restart-scope.test.sh
+      - run: python3 scripts/restart_scope_test.py
 
       - run: scripts/content-check.sh
 
