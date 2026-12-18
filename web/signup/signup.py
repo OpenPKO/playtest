@@ -18,6 +18,13 @@ GATE_PUBLIC_HOST = os.environ["GATE_PUBLIC_HOST"]
 GATE_PUBLIC_PORT = os.environ["GATE_PUBLIC_PORT"]
 CONTENT_URL = "https://github.com/OpenPKO/playtest/releases/latest"
 INSTALL_URL = "https://openpko.org/download/"
+STATIC_TYPES = {".woff2": "font/woff2", ".webp": "image/webp", ".ico": "image/x-icon"}
+STATIC_DIR = os.path.join(os.path.dirname(__file__), "static")
+STATIC = {
+    "/static/" + name: (STATIC_TYPES[ext], open(os.path.join(STATIC_DIR, name), "rb").read())
+    for name in os.listdir(STATIC_DIR)
+    if (ext := os.path.splitext(name)[1]) in STATIC_TYPES
+}
 
 # shortcut: rate limit lives in memory and resets on container restart, move it to postgres if restarts get abused
 created = defaultdict(deque)
@@ -26,31 +33,85 @@ lock = threading.Lock()
 PAGE = """<!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>OpenPKO playtest</title>
-<style>body{{font-family:sans-serif;max-width:32rem;margin:3rem auto;padding:0 1rem;line-height:1.4}}label{{display:block;margin:.8rem 0}}input[type=text],input[type=password]{{width:100%;box-sizing:border-box;padding:.4rem}}.note{{border-left:.25rem solid #c90;padding:.2rem .8rem}}.message{{font-weight:bold}}dt{{float:left;clear:left;width:3rem}}dd{{margin:0 0 .3rem 3rem;font-family:monospace;font-size:1.1rem}}</style>
+<link rel="icon" href="/static/favicon.ico" type="image/x-icon">
+<style>
+@font-face{{font-family:Barlow;font-weight:600;font-display:swap;src:url(/static/barlow-latin-600.woff2) format("woff2")}}
+:root{{color-scheme:dark;--ink:#f2f3f4;--bg:#141517;--raised:#1c1d20;--accent:#ffd35c;--link:#9ccfff;--text:color-mix(in srgb,var(--ink) 75%,var(--bg));--gray-3:color-mix(in srgb,var(--ink) 60%,var(--bg));--gray-5:color-mix(in srgb,var(--ink) 16%,var(--bg));--gray-6:color-mix(in srgb,var(--ink) 8%,var(--bg));--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue","Noto Sans",Arial,sans-serif;--heading:Barlow,var(--sans);--mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace}}
+*{{box-sizing:border-box}}
+body{{margin:0;font-family:var(--sans);line-height:1.75;-webkit-font-smoothing:antialiased;color:var(--text);background:var(--bg)}}
+.title{{padding:1.5rem 1rem;border-bottom:1px solid var(--gray-6)}}
+.title h1{{display:flex;align-items:center;gap:.75rem;max-width:45rem;margin:0 auto}}
+.title a{{display:flex}}
+.title img{{width:2.5rem;height:2.5rem}}
+main{{max-width:47rem;margin:0 auto;padding:1.5rem 1rem 3rem}}
+h1,h2{{font-family:var(--heading);font-weight:600;line-height:1.2;color:var(--ink)}}
+h1{{font-size:2.1875rem}}
+h2{{margin:0 0 .5rem;font-size:1.5rem}}
+p{{margin:0 0 1rem}}
+a{{color:var(--link)}}
+a:hover{{color:var(--ink)}}
+.aside{{margin:0 0 1.5rem;padding:1rem;border-left:.25rem solid var(--aside-border);background:var(--aside-bg);color:var(--ink)}}
+.caution{{--aside-border:hsl(41 82% 63%);--aside-bg:hsl(41 39% 22%)}}
+.note{{--aside-border:hsl(234 100% 60%);--aside-bg:hsl(234 54% 20%)}}
+.danger{{--aside-border:hsl(339 82% 63%);--aside-bg:hsl(339 39% 22%)}}
+.success{{--aside-border:hsl(101 82% 63%);--aside-bg:hsl(101 39% 22%)}}
+.steps{{margin:2rem 0 0;padding:0;list-style:none;counter-reset:step}}
+.steps>li{{position:relative;min-height:2.125rem;padding:0 0 1.5rem 2.75rem;counter-increment:step}}
+.steps>li:before{{content:counter(step);position:absolute;left:0;top:0;width:1.75rem;height:1.75rem;line-height:1.75rem;text-align:center;font-size:.8125rem;font-weight:600;color:var(--ink);background:var(--gray-6);box-shadow:inset 0 0 0 1px var(--gray-5);border-radius:99rem}}
+.steps>li:after{{content:"";position:absolute;left:calc(.875rem - .5px);top:2.125rem;bottom:.375rem;width:1px;background:var(--gray-5)}}
+.steps>li:last-child:after{{display:none}}
+.steps h2{{padding-top:.15rem}}
+.box{{padding:1.5rem;background:var(--raised);border:1px solid var(--gray-5);border-radius:.5rem}}
+label{{display:block;margin:0 0 1rem;font-weight:600;color:var(--ink)}}
+input[type=text],input[type=password]{{display:block;width:100%;margin-top:.25rem;padding:.5rem .75rem;font:inherit;font-weight:400;color:var(--ink);background:var(--bg);border:1px solid var(--gray-5);border-radius:.5rem}}
+input[type=text]:focus,input[type=password]:focus{{outline:none;border-color:var(--accent)}}
+label.check{{display:flex;align-items:center;gap:.5rem;font-weight:400;color:var(--text)}}
+input[type=checkbox]{{width:1rem;height:1rem;margin:0;accent-color:var(--accent)}}
+button{{display:inline-flex;align-items:center;min-height:3.5rem;padding:0 1.75rem;font:600 1.25rem var(--heading);color:#1c1604;background:var(--accent);border:0;border-radius:999rem;cursor:pointer}}
+button:hover{{background:#ffe08a}}
+button:focus-visible{{outline:2px solid var(--ink);outline-offset:3px}}
+dl{{display:grid;grid-template-columns:auto 1fr;gap:.25rem 1rem;margin:0 0 1rem;padding:.75rem 1rem;background:var(--raised);border:1px solid var(--gray-5);border-radius:.5rem}}
+dt{{color:var(--gray-3)}}
+dd{{margin:0;font-family:var(--mono);color:var(--ink);user-select:all}}
+</style>
 </head>
 <body>
-<h1>OpenPKO playtest</h1>
-<p class="note">This is a test server with limited GM accounts, to try the OpenPKO client and help test it. It is not a server to play on. It may be reset or go offline at any time, and you may lose your accounts and characters.</p>
-<h2>1. Create an account</h2>
+<div class="title"><h1><a href="https://openpko.org/" aria-label="openpko.org"><img src="/static/icon.webp" alt="" width="40" height="40"></a>OpenPKO playtest</h1></div>
+<main>
+<p class="aside caution">This is a test server with limited GM accounts, to try the OpenPKO client and help test it. It is not a server to play on. It may be reset or go offline at any time, and you may lose your accounts and characters.</p>
+<ol class="steps">
+<li>
+<h2>Create an account</h2>
+<div class="box">
 {message}
 <form method="post" action="/">
 <label>Username <input type="text" name="username" value="{username}" required minlength="3" maxlength="16" pattern="[A-Za-z0-9_]+" autocomplete="username"></label>
 <label>Password <input type="password" name="password" required minlength="4" maxlength="32" autocomplete="new-password"></label>
-<label><input type="checkbox" name="gm"> GM account</label>
+<label class="check"><input type="checkbox" name="gm"> GM account</label>
 <button type="submit">Create account</button>
 </form>
-<h2>2. Install the client</h2>
+</div>
+</li>
+<li>
+<h2>Install the client</h2>
 <p>Download OpenPKO and follow the <a href="{install}">install steps</a>.</p>
-<h2>3. Get the content</h2>
+</li>
+<li>
+<h2>Get the content</h2>
 <p>Download the zip from the <a href="{content}">latest content release</a> and unzip it as the install steps say.</p>
-<p class="note">Installing the content manually is temporary. A later version of OpenPKO will download it from each server when you join it.</p>
-<h2>4. Add the server</h2>
+<p class="aside note">Installing the content manually is temporary. A later version of OpenPKO will download it from each server when you join it.</p>
+</li>
+<li>
+<h2>Add the server</h2>
 <p>In the client, open Online, then Add server. Give the server any name, and type:</p>
 <dl>
 <dt>Host</dt><dd>{host}</dd>
 <dt>Port</dt><dd>{port}</dd>
 </dl>
 <p>Then join the server and log in with your account.</p>
+</li>
+</ol>
+</main>
 </body>
 </html>
 """
@@ -123,7 +184,9 @@ def visitor_address(peer, forwarded):
 class Handler(BaseHTTPRequestHandler):
     def render(self, status, message="", username=""):
         body = PAGE.format(
-            message=f'<p class="message">{html.escape(message)}</p>' if message else "",
+            message=f'<p class="aside {"success" if status == 200 else "danger"}">{html.escape(message)}</p>'
+            if message
+            else "",
             username=html.escape(username),
             host=html.escape(GATE_PUBLIC_HOST),
             port=html.escape(GATE_PUBLIC_PORT),
@@ -137,7 +200,17 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
-        self.render(200)
+        file = STATIC.get(self.path)
+        if file is None:
+            self.render(200)
+            return
+        content_type, body = file
+        self.send_response(200)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "public, max-age=604800")
+        self.end_headers()
+        self.wfile.write(body)
 
     def do_POST(self):
         length = self.headers.get("Content-Length", "")
