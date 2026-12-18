@@ -163,6 +163,8 @@ services:
       GAME_DB_NAME: ${GAME_DB_NAME:-GameDB}
       GAME_DB_USER: ${GAME_DB_USER:-pko_game}
       GAME_DB_PASSWORD: ${GAME_DB_PASSWORD:?set GAME_DB_PASSWORD in .env}
+      GATE_PUBLIC_HOST: ${SIGNUP_DOMAIN:-playtest.openpko.org}
+      GATE_PUBLIC_PORT: ${GATE_PUBLISHED_PORT:-1973}
 
   caddy:
     profiles: ["signup"]

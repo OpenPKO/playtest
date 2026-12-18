@@ -14,6 +14,10 @@ import psycopg
 NAME_RE = re.compile(r"[A-Za-z0-9_]{3,16}")
 LIMIT, WINDOW = 10, 3600
 PROXY_HOST = "caddy"
+GATE_PUBLIC_HOST = os.environ["GATE_PUBLIC_HOST"]
+GATE_PUBLIC_PORT = os.environ["GATE_PUBLIC_PORT"]
+CONTENT_URL = "https://github.com/OpenPKO/playtest/releases/latest"
+INSTALL_URL = "https://openpko.org/download/"
 
 # shortcut: rate limit lives in memory and resets on container restart, move it to postgres if restarts get abused
 created = defaultdict(deque)
@@ -21,11 +25,13 @@ lock = threading.Lock()
 
 PAGE = """<!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Playtest signup</title>
-<style>body{{font-family:sans-serif;max-width:22rem;margin:3rem auto;padding:0 1rem}}label{{display:block;margin:.8rem 0}}input[type=text],input[type=password]{{width:100%;box-sizing:border-box;padding:.4rem}}p{{font-weight:bold}}</style>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>OpenPKO playtest</title>
+<style>body{{font-family:sans-serif;max-width:32rem;margin:3rem auto;padding:0 1rem;line-height:1.4}}label{{display:block;margin:.8rem 0}}input[type=text],input[type=password]{{width:100%;box-sizing:border-box;padding:.4rem}}.note{{border-left:.25rem solid #c90;padding:.2rem .8rem}}.message{{font-weight:bold}}dt{{float:left;clear:left;width:3rem}}dd{{margin:0 0 .3rem 3rem;font-family:monospace;font-size:1.1rem}}</style>
 </head>
 <body>
-<h1>Playtest signup</h1>
+<h1>OpenPKO playtest</h1>
+<p class="note">This is a test server with limited GM accounts, to try the OpenPKO client and help test it. It is not a server to play on. It may be reset or go offline at any time, and you may lose your accounts and characters.</p>
+<h2>1. Create an account</h2>
 {message}
 <form method="post" action="/">
 <label>Username <input type="text" name="username" value="{username}" required minlength="3" maxlength="16" pattern="[A-Za-z0-9_]+" autocomplete="username"></label>
@@ -33,6 +39,18 @@ PAGE = """<!doctype html>
 <label><input type="checkbox" name="gm"> GM account</label>
 <button type="submit">Create account</button>
 </form>
+<h2>2. Install the client</h2>
+<p>Download OpenPKO and follow the <a href="{install}">install steps</a>.</p>
+<h2>3. Get the content</h2>
+<p>Download the zip from the <a href="{content}">latest content release</a> and unzip it as the install steps say.</p>
+<p class="note">Installing the content manually is temporary. A later version of OpenPKO will download it from each server when you join it.</p>
+<h2>4. Add the server</h2>
+<p>In the client, open Online, then Add server. Give the server any name, and type:</p>
+<dl>
+<dt>Host</dt><dd>{host}</dd>
+<dt>Port</dt><dd>{port}</dd>
+</dl>
+<p>Then join the server and log in with your account.</p>
 </body>
 </html>
 """
@@ -105,8 +123,12 @@ def visitor_address(peer, forwarded):
 class Handler(BaseHTTPRequestHandler):
     def render(self, status, message="", username=""):
         body = PAGE.format(
-            message=f"<p>{html.escape(message)}</p>" if message else "",
+            message=f'<p class="message">{html.escape(message)}</p>' if message else "",
             username=html.escape(username),
+            host=html.escape(GATE_PUBLIC_HOST),
+            port=html.escape(GATE_PUBLIC_PORT),
+            install=INSTALL_URL,
+            content=CONTENT_URL,
         ).encode()
         self.send_response(status)
         self.send_header("Content-Type", "text/html; charset=utf-8")
