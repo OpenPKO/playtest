@@ -5037,6 +5037,7 @@ function CreateRandMission(character, npc, mission)
     RandParam.exptp = mission.missionlist[tpindex].exptp
     PRINT("CreateRandMission:exptp = ", RandParam.exptp)
 
+    RandParam.money = GetMissionGold(RandParam.money)
     local ret = RandMission(mission.missionlist[tpindex], RandParam)
     if ret ~= LUA_TRUE then
         LG(

@@ -1107,7 +1107,15 @@ function MisNeed(needtype, p1, p2, p3, p4)
     LG("mission", "MisNeed:count, type, p1, p2, p3, p4", Mission.curmission.need.count, needtype, p1, p2, p3, p4)
 end
 
+-- Gold that a quest pays, with the server rate applied. NPC trades that give gold do not use it.
+function GetMissionGold(money)
+    return math.floor(money * Server.Rates.Global.MissionGold)
+end
+
 function MisPrize(prizetype, p1, p2, p3, p4)
+    if prizetype == MIS_PRIZE_MONEY then
+        p1 = GetMissionGold(p1)
+    end
     Mission.curmission.prize.count = Mission.curmission.prize.count + 1
     Mission.curmission.prize[Mission.curmission.prize.count] = {}
     Mission.curmission.prize[Mission.curmission.prize.count].tp = prizetype
@@ -1231,6 +1239,9 @@ function MisResultCondition(func, p1, p2, p3, p4)
 end
 
 function MisResultAction(func, p1, p2, p3, p4, p5, p6, p7, p8)
+    if func == AddMoney then
+        p1 = GetMissionGold(p1)
+    end
     Mission.curmission.result.actions.count = Mission.curmission.result.actions.count + 1
     Mission.curmission.result.actions[Mission.curmission.result.actions.count] = {}
     Mission.curmission.result.actions[Mission.curmission.result.actions.count].func = func

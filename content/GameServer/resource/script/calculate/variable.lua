@@ -27,13 +27,13 @@ AuthorizedGM['admin4'] = 1
 -------------------------------------------------------------------------------------------------------------------------
 Server.Level.Limit = 80										-- Maximum player level, must also edit "character_lvup.txt" in order to take effect.
 Server.Rates.Modifier = false								-- Activate server experience rate modifier
-Server.Rates.Global.EXP = 1									-- Rate at which a lone player grows.
-Server.Rates.Global.TeamEXP = 1								-- Rate at which an entire player team grows.
-Server.Rates.Global.DROP = 1								-- Rate at which items are dropped.
-Server.Rates.Global.ShipEXP = 1								-- Rate at which a player's boat gains experience.
-Server.Rates.Global.FairyEXP = 1							-- Rate at which a player's fairy grows.
-Server.Rates.Global.MissionGold = 1							-- The rate that the player receives gold from missions.
-Server.Rates.Global.Resource = 1							-- Rate of gathering resources.
+Server.Rates.Global.EXP = 6									-- Rate at which a lone player grows.
+Server.Rates.Global.TeamEXP = 6								-- Rate at which an entire player team grows.
+Server.Rates.Global.DROP = 6								-- Rate at which items are dropped.
+Server.Rates.Global.ShipEXP = 6								-- Rate at which a player's boat gains experience.
+Server.Rates.Global.FairyEXP = 6							-- Rate at which a player's fairy grows.
+Server.Rates.Global.MissionGold = 6							-- The rate that the player receives gold from missions.
+Server.Rates.Global.Resource = 6							-- Rate of gathering resources.
 -------------------------------------------------------------------------------------------------------------------------
 ------------------------------------------- ** Modify Experience Rate(Map) ** -------------------------------------------
 -------------------------------------------------------------------------------------------------------------------------
