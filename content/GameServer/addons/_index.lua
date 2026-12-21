@@ -12,6 +12,7 @@ addon.files			=
 	'make.lua',
 	'guild.lua',
 	'relogpenalty.lua',
+	'mallmerchants.lua',
 	--'equips.lua',
 }
 

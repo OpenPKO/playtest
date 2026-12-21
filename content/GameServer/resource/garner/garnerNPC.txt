@@ -152,5 +152,12 @@
 150	Matchstick Granny	1	25	0	76100,151500	76100,151500	150	Thundoria Castle	8	0	max_talka2	0
 151	Hatred Shrub	1	221	0	214138,270471	214138,270471	175	Belmont Plains	3	0	ync_talk	0
 152	Weird Hat Seller	1	449	0	224000,276932	224000,276932	180	Argent City	1	0	dina_talk08	0
+153	Fairy Merchant - Pip	1	11	12	222250,270950	222250,270950	180	Argent City	1	0	mall_fairy	0
+154	Supply Merchant - Quill	1	17	12	222650,270950	222650,270950	180	Argent City	1	0	mall_supplies	0
+155	Tailor - Dorian	1	30	4	223050,270950	223050,270950	180	Argent City	1	0	mall_apparel	0
+156	Tailor for Lance - Edmund	1	14	4	223450,270950	223450,270950	180	Argent City	1	0	mall_lance	0
+157	Tailor for Carsise - Bruna	1	421	4	223850,270950	223850,270950	180	Argent City	1	0	mall_carsise	0
+158	Tailor for Phyllis - Celeste	1	18	4	224250,270950	224250,270950	180	Argent City	1	0	mall_phyllis	0
+159	Tailor for Ami - Mimi	1	29	4	224650,270950	224650,270950	180	Argent City	1	0	mall_ami	0
 //153	CTF Waiting Room	1	760	8	221075,288175	221075,288175	270	Argent City	1	0	CTF_NPC	0
 //152	Jackpot Machine	1	838	0	221075,270525	221075,270525	480	Argent Bar	1	0	JackpotMachine	0
