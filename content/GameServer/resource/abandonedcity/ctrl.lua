@@ -19,7 +19,8 @@ end
 
 function init_entry(map)
     SetMapEntryMapName(map, "magicsea")
-    SetMapEntryTime(map, "2005/8/30/2/0", "0/4/0", "0/1/0", "0/2/0")
+    -- SetMapEntryTime(map, "2005/8/30/2/0", "0/4/0", "0/1/0", "0/2/0")
+    SetMapEntryTime(map, "2005/8/30/2/0", "0/4/0", "0/0/0", "0/0/0")	-- 0/0/0 = the entry and the map never close
 end
 
 function after_enter_abandonedcity(role, map_copy)
@@ -47,9 +48,10 @@ function map_copy_before_close_abandonedcity(map_copy)
 end
 
 function can_open_entry_abandonedcity(map)
-	local Hour = GetNowTime()
-	if Hour == 02 or Hour == 06 or Hour == 10 or Hour == 14 or Hour == 18 or Hour == 22 then
-		return 1
-	end
-	return 0
+	-- local Hour = GetNowTime()
+	-- if Hour == 02 or Hour == 06 or Hour == 10 or Hour == 14 or Hour == 18 or Hour == 22 then
+	-- 	return 1
+	-- end
+	-- return 0
+	return 1
 end
