@@ -16,6 +16,8 @@
 16	sali.par	Sandstorm	Sea Wave	0	0	0	-1	0	0	0	-1
 17	ufo2.par	灵火2	Sea Wave	0	0	0	-1	0	0	0	-1
 18	ufo.par	灵火	Sea Wave	0	0	0	-1	0	0	0	-1
+19	fjq.par	X Machine	Sea Wave	0	0	0	-1	0	0	0	-1
+20	scq.par	Generator	Sea Wave	0	0	0	-1	0	0	0	-1
 95	00000001.par	30斜光	Sea Wave	0	0	0	-1	0	0	0	-1
 96	01030011.par	道具特效	Sea Wave	0	0	0	-1	0	0	0	-1
 97	waterwave1.par	水波	Sea Wave	1	0	-1	-1	0	0	0	-1
@@ -142,6 +144,9 @@
 218	swordlight02.par	刀光02	Sea Wave	0	0	-1	-1	0	1	0	-1
 219	01000011.par	小Recover 释放	海浪	0	0	-1	-1	0	1	0	-1
 220	swordlightj.par	刀光	Sea Wave	0	0	-1	-1	0	1	0	-1
+221	fushe.par	Radiation	Sea Wave	0	0	-1	-1	0	1	0	-1
+222	penhuo.par	Atomizer	Sea Wave	0	0	-1	-1	0	1	0	-1
+223	shanguang.par	Flash Bomb	Sea Wave	0	0	-1	-1	0	1	0	-1
 
 226	01010505.par	Octopus 技能命中	海浪	0	0	-1	-1	0	1	0	-1
 227	01010506.par	针刺曼陀罗命中	Sea Wave	0	0	-2	-1	0	1	0	-1
@@ -329,6 +334,9 @@
 410	yellowstone02.par	黄宝石2	Sea Wave	3	0	4	-1	0	0	0	-1
 411	yellowstone03.par	黄宝石3	Sea Wave	3	0	4	-1	0	0	0	-1
 412	refinestone.par	Refining Gem	Sea Wave	3	0	4	-1	0	0	0	-1
+415	jst.par	Defense Tower	Sea Wave	0	0	10	-1	0	1	0	-1
+416	xmt.par	Devil Tower	Sea Wave	0	0	10	-1	0	1	0	-1
+417	szz.par	Aura 36	Sea Wave	0	0	-1	-1	0	1	0	-1
 450	01050009.par	机器人黑烟	Sea Wave	1	0	16,17	-1	0	0	0	-1
 451	01050006.par	半兽人烟	Sea Wave	1	0	5	-1	0	0	0	-1
 452	01050001.par	Humpy Camel Dust	Sea Wave	1	0	4,5	-1	0	0	0	-1
@@ -516,6 +524,20 @@
 816	caihong.par	彩虹表情	Sea Wave	0	0	-1	-1	0	1	0	-1
 817	angelface.par	天使表情	Sea Wave	0	0	-1	-1	0	1	0	-1
 818	devilface.par	恶魔表情	Sea Wave	0	0	-1	-1	0	1	0	-1
+820	fjl801.par	August Pet 1	Sea Wave	0	0	-1	-1	0	1	0	-1
+821	fjl802.par	August Pet 2	Sea Wave	0	0	-1	-1	0	1	0	-1
+822	fjl803.par	August Pet 3	Sea Wave	0	0	-1	-1	0	1	0	-1
+823	fjl804.par	August Pet 4	Sea Wave	0	0	-1	-1	0	1	0	-1
+829	ftiger2.par	Aura 27	Sea Wave	0	0	-1	-1	0	1	0	-1
+830	fzdabian.par	Defecate	Sea Wave	0	0	-1	-1	0	1	0	-1
+831	fzduanku.par	Undergarment	Sea Wave	0	0	-1	-1	0	1	0	-1
+832	fzxiongzhao.par	Garment	Sea Wave	0	0	-1	-1	0	1	0	-1
+833	fzqian.par	Coin Shower	Sea Wave	0	0	-1	-1	0	1	0	-1
+834	fzzi1.par	Fool	Sea Wave	0	0	-1	-1	0	1	0	-1
+835	fzzi2.par	Snooty	Sea Wave	0	0	-1	-1	0	1	0	-1
+836	fzzi3.par	Dumb	Sea Wave	0	0	-1	-1	0	1	0	-1
+837	fzzi4.par	Dumb 2	Sea Wave	0	0	-1	-1	0	1	0	-1
+880	binghuan.par	Frozen ring	Sea Wave	0	0	-1	-1	0	1	0	-1
 881	bdicess.par	小黑龙虎啸释放	Sea Wave	0	0	-1	-1	0	1	0	-1
 882	bdiceaa.par	小黑龙虎啸命中	Sea Wave	0	0	-1	-1	0	1	0	-1
 883	bdlightss.par	小黑龙雷击释放	Sea Wave	0	0	-1	-1	0	1	0	-1
