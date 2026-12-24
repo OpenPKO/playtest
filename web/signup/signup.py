@@ -11,6 +11,8 @@ from urllib.parse import parse_qs
 
 import psycopg
 
+from gm_commands import GROUPS
+
 NAME_RE = re.compile(r"[A-Za-z0-9_]{3,16}")
 LIMIT, WINDOW = 10, 3600
 PROXY_HOST = "caddy"
@@ -18,6 +20,7 @@ GATE_PUBLIC_HOST = os.environ["GATE_PUBLIC_HOST"]
 GATE_PUBLIC_PORT = os.environ["GATE_PUBLIC_PORT"]
 CONTENT_URL = "https://github.com/OpenPKO/playtest/releases/latest"
 INSTALL_URL = "https://openpko.org/download/"
+TABLES_URL = "https://github.com/OpenPKO/playtest/blob/main/content/GameServer/resource/"
 STATIC_TYPES = {".woff2": "font/woff2", ".webp": "image/webp", ".ico": "image/x-icon"}
 STATIC_DIR = os.path.join(os.path.dirname(__file__), "static")
 STATIC = {
@@ -30,9 +33,9 @@ STATIC = {
 created = defaultdict(deque)
 lock = threading.Lock()
 
-PAGE = """<!doctype html>
+HEAD = """<!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>OpenPKO playtest</title>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{title}</title>
 <link rel="icon" href="/static/favicon.ico" type="image/x-icon">
 <style>
 @font-face{{font-family:Barlow;font-weight:600;font-display:swap;src:url(/static/barlow-latin-600.woff2) format("woff2")}}
@@ -40,13 +43,19 @@ PAGE = """<!doctype html>
 *{{box-sizing:border-box}}
 body{{margin:0;font-family:var(--sans);line-height:1.75;-webkit-font-smoothing:antialiased;color:var(--text);background:var(--bg)}}
 .title{{padding:1.5rem 1rem;border-bottom:1px solid var(--gray-6)}}
-.title h1{{display:flex;align-items:center;gap:.75rem;max-width:45rem;margin:0 auto}}
-.title a{{display:flex}}
+.title>div{{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem 1.5rem;max-width:45rem;margin:0 auto}}
+.title h1{{display:flex;align-items:center;gap:.75rem;margin:0}}
+.title h1 a{{display:flex}}
+nav{{display:flex;gap:1.5rem;font:600 1.25rem var(--heading)}}
+nav a{{padding:.25rem 0;color:var(--ink);text-decoration:none;border-bottom:2px solid transparent}}
+nav a:hover,nav a[aria-current]{{color:var(--accent)}}
+nav a[aria-current]{{border-color:var(--accent)}}
 .title img{{width:2.5rem;height:2.5rem}}
 main{{max-width:47rem;margin:0 auto;padding:1.5rem 1rem 3rem}}
-h1,h2{{font-family:var(--heading);font-weight:600;line-height:1.2;color:var(--ink)}}
+h1,h2,h3{{font-family:var(--heading);font-weight:600;line-height:1.2;color:var(--ink)}}
 h1{{font-size:2.1875rem}}
 h2{{margin:0 0 .5rem;font-size:1.5rem}}
+h3{{margin:0 0 .5rem;font-size:1.25rem}}
 p{{margin:0 0 1rem}}
 a{{color:var(--link)}}
 a:hover{{color:var(--ink)}}
@@ -73,12 +82,24 @@ button:focus-visible{{outline:2px solid var(--ink);outline-offset:3px}}
 dl{{display:grid;grid-template-columns:auto 1fr;gap:.25rem 1rem;margin:0 0 1rem;padding:.75rem 1rem;background:var(--raised);border:1px solid var(--gray-5);border-radius:.5rem}}
 dt{{color:var(--gray-3)}}
 dd{{margin:0;font-family:var(--mono);color:var(--ink);user-select:all}}
+code{{font-family:var(--mono);font-size:.875rem;color:var(--ink)}}
+.commands dt{{color:var(--ink);overflow-wrap:anywhere}}
+.commands dd{{font-family:inherit;color:var(--text);user-select:auto}}
+.commands{{grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:.5rem 1.5rem;margin-bottom:2rem}}
+@media(max-width:40rem){{.commands{{grid-template-columns:minmax(0,1fr);gap:0}}.commands dd{{margin-bottom:.75rem}}}}
 </style>
 </head>
 <body>
-<div class="title"><h1><a href="https://openpko.org/" aria-label="openpko.org"><img src="/static/icon.webp" alt="" width="40" height="40"></a>OpenPKO playtest</h1></div>
+<div class="title"><div><h1><a href="https://openpko.org/" aria-label="openpko.org"><img src="/static/icon.webp" alt="" width="40" height="40"></a>OpenPKO playtest</h1><nav>{nav}</nav></div></div>
 <main>
-<p class="aside caution">This is a test server with limited GM accounts, to try the OpenPKO client and help test it. It is not a server to play on. It may be reset or go offline at any time, and you may lose your accounts and characters.</p>
+"""
+
+FOOT = """</main>
+</body>
+</html>
+"""
+
+PAGE = HEAD + """<p class="aside caution">This is a test server with limited GM accounts, to try the OpenPKO client and help test it. It is not a server to play on. It may be reset or go offline at any time, and you may lose your accounts and characters.</p>
 <ol class="steps">
 <li>
 <h2>Create an account</h2>
@@ -111,10 +132,31 @@ dd{{margin:0;font-family:var(--mono);color:var(--ink);user-select:all}}
 <p>Then join the server and log in with your account.</p>
 </li>
 </ol>
-</main>
-</body>
-</html>
-"""
+""" + FOOT
+
+COMMANDS_PAGE = HEAD + """<h2>GM commands</h2>
+<p>These commands work for accounts that you create with "GM account" checked. Type a command in the chat of the game, for example <code>&amp;make 1,1</code>. Put commas between the values. Commands that start with / need an unlocked bag.</p>
+<p>Look up ids in the server files: <a href="{tables}ItemInfo.txt">items</a>, <a href="{tables}StoneInfo.txt">gems</a>, <a href="{tables}CharacterInfo.txt">characters and monsters</a>, <a href="{tables}SkillInfo.txt">skills</a>. The id is the first number of a line.</p>
+{groups}
+""" + FOOT
+
+
+def nav(current):
+    return "".join(
+        f'<a href="{path}"{" aria-current=page" if path == current else ""}>{text}</a>'
+        for path, text in (("/", "Sign up"), ("/commands", "GM commands"))
+    )
+
+
+def commands_page():
+    groups = ""
+    for title, intro, commands in GROUPS:
+        groups += f"<h3>{html.escape(title)}</h3>\n"
+        if intro:
+            groups += f"<p>{html.escape(intro)}</p>\n"
+        rows = (f"<dt><code>{html.escape(syntax)}</code></dt><dd>{html.escape(text)}</dd>\n" for syntax, text in commands)
+        groups += f'<dl class="commands">\n{"".join(rows)}</dl>\n'
+    return COMMANDS_PAGE.format(title="GM commands - OpenPKO playtest", nav=nav("/commands"), tables=TABLES_URL, groups=groups)
 
 
 def connect(prefix):
@@ -183,7 +225,9 @@ def visitor_address(peer, forwarded):
 
 class Handler(BaseHTTPRequestHandler):
     def render(self, status, message="", username=""):
-        body = PAGE.format(
+        self.send_page(status, PAGE.format(
+            title="OpenPKO playtest",
+            nav=nav("/"),
             message=f'<p class="aside {"success" if status == 200 else "danger"}">{html.escape(message)}</p>'
             if message
             else "",
@@ -192,7 +236,10 @@ class Handler(BaseHTTPRequestHandler):
             port=html.escape(GATE_PUBLIC_PORT),
             install=INSTALL_URL,
             content=CONTENT_URL,
-        ).encode()
+        ))
+
+    def send_page(self, status, page):
+        body = page.encode()
         self.send_response(status)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
@@ -200,6 +247,9 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
+        if self.path == "/commands":
+            self.send_page(200, commands_page())
+            return
         file = STATIC.get(self.path)
         if file is None:
             self.render(200)
